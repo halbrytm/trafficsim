@@ -1,5 +1,5 @@
 // OpenStreetMap import entry point: fetch an area from Overpass and convert it into a network.
-import { ImportParams, ImportProgress, ImportResult, OsmData, ImportError } from './types';
+import { ImportParams, ImportProgress, ImportResult, OsmData, ImportError, ROAD_CLASSES } from './types';
 import { convertOsm } from './convert';
 
 const ENDPOINTS = [
@@ -8,10 +8,7 @@ const ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
-export const ROAD_CLASSES = {
-  main: ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'],
-  all: ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential'],
-};
+export { ROAD_CLASSES };
 
 export function overpassQuery(p: ImportParams): string {
   const cls = ROAD_CLASSES[p.detail].join('|');
@@ -28,7 +25,9 @@ export async function fetchOsm(p: ImportParams, onProgress?: ImportProgress): Pr
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 75000);
     try {
-      const res = await fetch(url, { method: 'POST', body, signal: ctl.signal });
+      // browsers send their own User-Agent; Node's default one is refused by Overpass
+      const headers: Record<string, string> = typeof window === 'undefined' ? { 'User-Agent': 'RuchMiejski/0.1 (traffic simulation game)' } : {};
+      const res = await fetch(url, { method: 'POST', body, headers, signal: ctl.signal });
       if (res.status === 429 || res.status >= 500) {
         lastErr = new ImportError('Serwery danych mapy są przeciążone. Spróbuj za chwilę.', 'busy');
         continue;

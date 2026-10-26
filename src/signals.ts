@@ -141,7 +141,9 @@ export class SignalCtl {
 
 interface Approach { id: number; lanes: number; u: { x: number; y: number } }
 
-export function genProgram(node: NodeRT, kind: ProgramKind): SignalProgram {
+/** `axis` (optional): phases serving approaches parallel to it come first — keeps the phase order of
+ *  neighbouring nodes of one junction (dual carriageways) consistent. */
+export function genProgram(node: NodeRT, kind: ProgramKind, axis?: { x: number; y: number }): SignalProgram {
   const appr: Approach[] = node.incoming.map((dr) => ({ id: dr.road.d.id, lanes: dr.lanes.length, u: { x: -dr.heading.x, y: -dr.heading.y } }));
   appr.sort((a, b) => b.lanes - a.lanes);
   const used = new Set<number>();
@@ -157,6 +159,10 @@ export function genProgram(node: NodeRT, kind: ProgramKind): SignalProgram {
     }
     if (best) used.add(best.id);
     groups.push(best ? [a, best] : [a]);
+  }
+  if (axis) {
+    const along = (g: Approach[]) => Math.abs(g[0].u.x * axis.x + g[0].u.y * axis.y);
+    groups.sort((a, b) => along(b) - along(a));
   }
   const movesOf = (a: Approach): Move[] => [...node.moves.values()].filter((m) => m.inRoad === a.id);
   let phases: Phase[] = [];

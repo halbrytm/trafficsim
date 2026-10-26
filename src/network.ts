@@ -482,7 +482,8 @@ export class Network {
           for (const f of node.ends) {
             if (f === e) continue;
             const c = dot(e.u, f.u);
-            if (c < -0.9) continue;
+            // opposite roads, and near-parallel ones (two carriageways of one street) need no clearance
+            if (c < -0.9 || c > 0.9) continue;
             const s = Math.max(Math.sqrt(Math.max(0, 1 - c * c)), 0.3);
             t = Math.max(t, (f.road.hw + e.road.hw * Math.abs(c)) / s);
           }

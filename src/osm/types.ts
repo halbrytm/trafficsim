@@ -3,6 +3,12 @@ import type { NetData } from '../network';
 
 export type Detail = 'main' | 'all';
 
+/** OSM `highway` values imported at each detail level (each also with its `_link` variant). */
+export const ROAD_CLASSES: Record<Detail, string[]> = {
+  main: ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'],
+  all: ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential'],
+};
+
 export interface ImportParams {
   lat: number;
   lon: number;
