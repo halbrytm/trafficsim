@@ -37,6 +37,8 @@ const C = {
   sel: '#f5b301',
   hover: 'rgba(245,179,1,0.55)',
 };
+/** Extra CSS pixels cached around the viewport on each side, so small pans need no redraw. */
+const CACHE_MARGIN = 192;
 const PED_COLORS = ['#2d3a4f', '#7b3b3b', '#3f5f4a', '#5a4a7a', '#8a6a2a', '#2f2f2f', '#6d6f75', '#a04f2f'];
 
 export class Renderer {
@@ -63,11 +65,9 @@ export class Renderer {
 
     if (this.underlay.active(this.net)) this.underlay.drawWorld(ctx, cam, this.net);
     else this.drawGrid();
-    this.drawRoadBase();
+    this.drawStatic();
     if (ov.heat) this.drawHeat();
-    this.drawMarkings();
-    this.drawCrosswalks();
-    this.drawControls();
+    this.drawCrosswalkSignals();
     this.drawSelectionUnder(ov);
     this.drawPeds();
     this.drawVehicles(alpha, ov);
@@ -77,6 +77,63 @@ export class Renderer {
     if (this.labels.enabled) this.labels.draw(ctx, cam, this.net);
     this.drawLabels(ov);
     if (this.underlay.active(this.net)) this.underlay.drawScreen(ctx, cam, this.net);
+  }
+
+  // ---------------------------------------------------------------- static layer cache
+  // Kerbs, asphalt, islands, markings, crosswalk stripes, stop lines and signs depend only on the network
+  // and the zoom, so they are drawn into an offscreen canvas (with a margin around the viewport) and
+  // blitted each frame. The cache shares the screen's sub-pixel phase, so an unmoved view is blitted at an
+  // integer offset and looks the same as drawing directly.
+  private cache: { cv: HTMLCanvasElement; key: string; x0: number; y0: number } | null = null;
+  private lastKey = '';
+
+  /** Draw the static layer, from the cache when possible. Called with the world transform set. */
+  private drawStatic() {
+    const { ctx, cam, net } = this;
+    const dpr = cam.dpr, k = cam.z * dpr;
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    // device-pixel position of the screen's top-left corner on a grid anchored at the world origin
+    const ox = cam.x * k - (cam.w / 2) * dpr, oy = cam.y * k - (cam.h / 2) * dpr;
+    const key = `${net.version}|${cam.z}|${dpr}|${W}|${H}`;
+    const steady = key === this.lastKey;
+    this.lastKey = key;
+    let c = this.cache;
+    const fits = (c: { x0: number; y0: number; cv: HTMLCanvasElement }) => {
+      const dx = Math.round(c.x0 - ox), dy = Math.round(c.y0 - oy);
+      return dx <= 0 && dy <= 0 && dx + c.cv.width >= W && dy + c.cv.height >= H;
+    };
+    if (!c || c.key !== key || !fits(c)) {
+      // while the key changes every frame (zooming, dragging a node) a cache would be thrown away at once
+      if (!steady) { this.drawStaticDirect(); return; }
+      const m = Math.round(CACHE_MARGIN * dpr);
+      const cv = c?.cv ?? document.createElement('canvas');
+      if (cv.width !== W + 2 * m) cv.width = W + 2 * m;
+      if (cv.height !== H + 2 * m) cv.height = H + 2 * m;
+      c = this.cache = { cv, key, x0: ox - m, y0: oy - m };
+      const cctx = cv.getContext('2d')!;
+      cctx.setTransform(1, 0, 0, 1, 0, 0);
+      cctx.clearRect(0, 0, cv.width, cv.height);
+      cctx.setTransform(k, 0, 0, k, -c.x0, -c.y0);
+      const view = this.view;
+      this.view = { x0: c.x0 / k, y0: c.y0 / k, x1: (c.x0 + cv.width) / k, y1: (c.y0 + cv.height) / k };
+      this.ctx = cctx;
+      try { this.drawStaticDirect(); } finally { this.ctx = ctx; this.view = view; }
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c.cv, Math.round(c.x0 - ox), Math.round(c.y0 - oy));
+    ctx.restore();
+    // the per-frame layers after this one inherit these from the static drawing
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+  }
+
+  private drawStaticDirect() {
+    this.ctx.lineCap = 'butt';
+    this.drawRoadBase();
+    this.drawMarkings();
+    this.drawCrosswalks();
+    this.drawControls();
   }
 
   // ---------------------------------------------------------------- background
@@ -291,17 +348,34 @@ export class Renderer {
       }
     }
     ctx.fill();
-    // stop lines and lights of signalised mid-block crossings
+    // stop lines of signalised mid-block crossings
+    for (const cw of net.crosswalks) {
+      if (cw.kind !== 'signal' || !this.visible(cw.center, 30)) continue;
+      for (const z of cw.zones) {
+        const [a, b] = this.cwStopLine(z.lane, z.s0);
+        ctx.strokeStyle = C.mark; ctx.lineWidth = 0.45;
+        ctx.beginPath(); this.line(a, b); ctx.stroke();
+      }
+    }
+  }
+
+  private cwStopLine(l: Lane, s0: number): [Vec, Vec] {
+    const s = s0 - 1;
+    return [
+      add(l.start, add(mul(l.heading, s), mul(l.normal, -LANE_W / 2 + 0.15))),
+      add(l.start, add(mul(l.heading, s), mul(l.normal, LANE_W / 2 - 0.15))),
+    ];
+  }
+
+  /** Per-frame part of signalised mid-block crossings: the car signal bar and pedestrian heads. */
+  private drawCrosswalkSignals() {
+    const { ctx, net } = this;
     for (const cw of net.crosswalks) {
       if (cw.kind !== 'signal' || !this.visible(cw.center, 30)) continue;
       const cs = cw.carSignal();
       for (const z of cw.zones) {
         const l = z.lane;
-        const s = z.s0 - 1;
-        const a = add(l.start, add(mul(l.heading, s), mul(l.normal, -LANE_W / 2 + 0.15)));
-        const b = add(l.start, add(mul(l.heading, s), mul(l.normal, LANE_W / 2 - 0.15)));
-        ctx.strokeStyle = C.mark; ctx.lineWidth = 0.45;
-        ctx.beginPath(); this.line(a, b); ctx.stroke();
+        const [a, b] = this.cwStopLine(l, z.s0);
         ctx.strokeStyle = sigColor(cs); ctx.lineWidth = 0.35;
         const a2 = add(a, mul(l.heading, -0.6)), b2 = add(b, mul(l.heading, -0.6));
         ctx.beginPath(); this.line(a2, b2); ctx.stroke();
