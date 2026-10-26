@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruch Miejski — symulator ruchu drogowego</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand"><span class="logo"></span>Ruch Miejski</div>
+      <div class="group">
+        <select id="scenario" title="Wczytaj scenariusz"></select>
+        <button id="btn-load-scn" class="ghost">Wczytaj</button>
+      </div>
+      <div class="group">
+        <button id="btn-undo" class="icon" title="Cofnij (Ctrl+Z)">↶</button>
+        <button id="btn-redo" class="icon" title="Ponów (Ctrl+Shift+Z)">↷</button>
+        <button id="btn-export" class="ghost" title="Zapisz układ do pliku JSON">Eksport</button>
+        <button id="btn-import" class="ghost" title="Wczytaj układ z pliku JSON">Import</button>
+        <input id="file-import" type="file" accept=".json,application/json" hidden />
+      </div>
+      <div class="group sim">
+        <button id="btn-play" class="play" title="Start / pauza (Spacja)">❚❚</button>
+        <div class="speeds" id="speeds"></div>
+        <div class="clock" id="clock">00:00:00</div>
+        <button id="btn-reset" class="ghost" title="Usuń wszystkie pojazdy i wyzeruj statystyki">Reset ruchu</button>
+      </div>
+      <div class="group right">
+        <label class="toggle" title="Mapa prędkości (H)"><input type="checkbox" id="chk-heat" /><span>Mapa korków</span></label>
+        <button id="btn-help" class="icon" title="Pomoc">?</button>
+      </div>
+    </header>
+
+    <nav id="tools"></nav>
+
+    <main id="stage">
+      <canvas id="view"></canvas>
+      <div id="toolopts"></div>
+      <div id="hint"></div>
+      <div id="toast"></div>
+    </main>
+
+    <aside id="panel">
+      <section id="props"></section>
+      <section id="stats"></section>
+    </aside>
+  </div>
+
+  <div id="help" class="modal hidden">
+    <div class="card">
+      <h2>Jak grać</h2>
+      <p>Zbuduj układ ulic, ustaw skrzyżowania i światła, a potem obserwuj, jak realistyczny ruch radzi sobie z Twoim projektem. Cel: jak najwyższa <b>płynność</b> i jak najmniejsze opóźnienia przy zadanym natężeniu.</p>
+      <ul>
+        <li><b>Droga (R)</b> — przeciągnij myszą. Krzyżując istniejącą drogę tworzysz skrzyżowanie. Ślepe końce dróg to <b>wloty/wyjazdy</b> — tam pojawiają się i znikają pojazdy.</li>
+        <li><b>Zaznacz (V)</b> — kliknij skrzyżowanie, drogę, przejście albo pojazd, by edytować parametry w panelu po prawej. Węzły można przeciągać.</li>
+        <li><b>Sygnalizacja (L)</b>, <b>Pierwszeństwo (P)</b>, <b>Przejście (C)</b>, <b>Rondo (O)</b>, <b>Usuń (X)</b>.</li>
+        <li>W panelu sygnalizacji edytujesz fazy (które relacje mają zielone), czasy zielonego, tryb akomodacyjny i <b>przesunięcie</b> — ustaw je tak, by stworzyć zieloną falę.</li>
+        <li>Kamera: kółko myszy — zoom, prawy/środkowy przycisk (lub przeciągnięcie pustego miejsca w trybie Zaznacz) — przesuwanie.</li>
+        <li>Skróty: <kbd>Spacja</kbd> pauza, <kbd>1–7</kbd> narzędzia, <kbd>H</kbd> mapa korków, <kbd>Del</kbd> usuń zaznaczenie, <kbd>Ctrl+Z</kbd> cofnij.</li>
+      </ul>
+      <p class="muted">Model: kierowcy sterowani modelem IDM (car-following), zmiany pasów MOBIL, akceptacja luk na skrzyżowaniach, zasada prawej ręki, ustępowanie pieszym na zebrze, dynamiczny wybór trasy wg bieżących czasów przejazdu.</p>
+      <button id="btn-help-close" class="primary">Zaczynamy</button>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
