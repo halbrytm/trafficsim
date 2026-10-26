@@ -53,6 +53,7 @@ export function openImportDialog(app: App): void {
   let busy = false;
   let importSeq = 0;
   let searchCtl: AbortController | null = null;
+  let importCtl: AbortController | null = null;
 
   // ---------- DOM
   const root = el('div', 'modal imp-modal');
@@ -245,6 +246,9 @@ export function openImportDialog(app: App): void {
         for (const other of results.querySelectorAll('.imp-hit')) other.classList.remove('imp-on');
         b.classList.add('imp-on');
         setCentre(L.latLng(parseFloat(h.lat), parseFloat(h.lon)));
+        // keep only the chosen place so the radius and detail controls stay in view
+        for (const other of [...results.children]) if (other !== li) other.remove();
+        setMsg('Wybrane miejsce:');
         map.flyToBounds(circle.getBounds(), { padding: [24, 24], duration: 0.8 });
       };
       li.append(b);
@@ -276,9 +280,10 @@ export function openImportDialog(app: App): void {
     setBusy(true);
     setStatus('Przygotowanie…', 'progress');
     try {
+      importCtl = new AbortController();
       const result = await importArea(params, (_stage, message) => {
         if (!closed && seq === importSeq) setStatus(message, 'progress');
-      });
+      }, importCtl.signal);
       if (closed || seq !== importSeq) return; // dialog closed meanwhile: discard
       app.loadImported(result);
       saveParams(params);
@@ -300,6 +305,7 @@ export function openImportDialog(app: App): void {
     closed = true;
     importSeq++;
     searchCtl?.abort();
+    importCtl?.abort();
     window.removeEventListener('keydown', guardKeys, true);
     map.remove();
     root.remove();

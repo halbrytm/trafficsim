@@ -17,6 +17,7 @@ const SIGNAL_R = 35; // m — a signal node (often at the stop line) this close 
 const SIGNAL_CLUSTER_R = 50; // m — signalised nodes this close form one junction (shared phase order)
 const CROSSING_NODE_R = 22; // m — a crossing this close to a junction becomes its approach crosswalk
 const SIGN_R = 30;
+const MIN_RING_RADIUS = 12; // m — smaller roundabouts are imported as an ordinary junction
 const MIN_LINK_LANE = 7; // m — shorter lane between two junctions: merge them (no room to wait in between) // m — a stop/give-way sign this close to a junction marks that approach minor
 
 const RANK: Record<string, number> = { motorway: 7, trunk: 6, primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 1 };
@@ -320,18 +321,8 @@ export function convertOsm(osm: OsmData, p: ImportParams): ImportResult {
   let keptRoads = roads.filter((r) => comp.get(r.a) === best);
   let keptNodes = nodeList.filter((n) => comp.get(n.id) === best);
 
-  // --- 3b: a link between two junctions too short to hold a car (a narrow median) makes them one junction
-  for (let pass = 0; pass < 6; pass++) {
-    const tmp = new Network();
-    tmp.load({ nodes: keptNodes, roads: keptRoads, crosswalks: [], nextId });
-    const muf = new UnionFind();
-    let merges = 0;
-    for (const r of tmp.rn.values()) {
-      if (r.A.degree < 3 || r.B.degree < 3 || r.len - r.trimA - r.trimB >= MIN_LINK_LANE) continue;
-      muf.union(String(r.d.a), String(r.d.b));
-      merges++;
-    }
-    if (!merges) break;
+  /** Replace every group of the union-find by one node at the group's centroid; drop roads that collapse. */
+  const applyMerge = (muf: UnionFind) => {
     const members = new Map<string, NodeD[]>();
     for (const n of keptNodes) { const k = muf.find(String(n.id)); (members.get(k) ?? members.set(k, []).get(k)!).push(n); }
     const keep = new Set<number>();
@@ -360,6 +351,46 @@ export function convertOsm(osm: OsmData, p: ImportParams): ImportResult {
     }
     keptRoads = next;
     keptNodes = keptNodes.filter((n) => keep.has(n.id));
+  };
+
+  // --- 3a: a roundabout too small to hold cars on its ring (mini-roundabout) becomes one junction
+  {
+    const pos = new Map(keptNodes.map((n) => [n.id, n]));
+    const ringUf = new UnionFind();
+    const ring = keptRoads.filter((r) => roadAttr.get(r.id)!.ring);
+    for (const r of ring) ringUf.union(String(r.a), String(r.b));
+    const groups = new Map<string, number[]>();
+    for (const r of ring) for (const k of [r.a, r.b]) {
+      const g = ringUf.find(String(k));
+      const arr = groups.get(g) ?? groups.set(g, []).get(g)!;
+      if (!arr.includes(k)) arr.push(k);
+    }
+    const muf = new UnionFind();
+    let any = false;
+    for (const ids of groups.values()) {
+      const pts = ids.map((i) => pos.get(i)!);
+      const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cy = pts.reduce((a, q) => a + q.y, 0) / pts.length;
+      const rad = pts.reduce((a, q) => a + Math.hypot(q.x - cx, q.y - cy), 0) / pts.length;
+      if (rad >= MIN_RING_RADIUS) continue;
+      for (const i of ids) muf.union(String(ids[0]), String(i));
+      any = true;
+    }
+    if (any) applyMerge(muf);
+  }
+
+  // --- 3b: a link between two junctions too short to hold a car (a narrow median) makes them one junction
+  for (let pass = 0; pass < 6; pass++) {
+    const tmp = new Network();
+    tmp.load({ nodes: keptNodes, roads: keptRoads, crosswalks: [], nextId });
+    const muf = new UnionFind();
+    let merges = 0;
+    for (const r of tmp.rn.values()) {
+      if (r.A.degree < 3 || r.B.degree < 3 || r.len - r.trimA - r.trimB >= MIN_LINK_LANE) continue;
+      muf.union(String(r.d.a), String(r.d.b));
+      merges++;
+    }
+    if (!merges) break;
+    applyMerge(muf);
   }
   const byId = new Map(keptNodes.map((n) => [n.id, n]));
   const nodeRoads = new Map<number, RoadD[]>();

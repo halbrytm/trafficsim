@@ -22,8 +22,8 @@ const STALE_MS = 1_000;
 
 // Muting (U4) is baked into each tile once, when it loads (desaturate, then wash toward the ground colour),
 // so a frame only blits cached canvases — no per-frame filters or blend passes.
-const DESATURATE = 'rgba(128,128,128,0.65)'; // with 'saturation' blending: removes 65% of the colour
-const WASH = 'rgba(230,225,210,0.45)'; // ground colour (#e6e1d2) at 45%: lighter, lower contrast
+const DESATURATE = 'rgba(128,128,128,0.5)'; // with 'saturation' blending: removes 50% of the colour
+const WASH = 'rgba(230,225,210,0.28)'; // ground colour (#e6e1d2) at 28%: lighter, lower contrast
 
 const ATTRIBUTION = '© OpenStreetMap contributors';
 const ATTR_FONT = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
