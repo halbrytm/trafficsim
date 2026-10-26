@@ -5,6 +5,7 @@ import { genProgram, ProgramKind } from './signals';
 import { SCENARIOS } from './scenarios';
 import { heatColor } from './render';
 import { openImportDialog } from './importDialog';
+import { renderAdvisor } from './advisor';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -573,6 +574,7 @@ export class UI {
     this.setText('k-removed', L.removed || L.dropped ? `Usunięte z zakleszczeń: ${L.removed} · nieobsłużone wjazdy: ${L.dropped}` : '');
     this.updateLive();
     this.drawChart();
+    renderAdvisor(this.app, $('#advisor'));
   }
 
   private drawChart() {

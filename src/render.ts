@@ -4,6 +4,7 @@ import { Network, Lane, Conn, NodeRT, DirRoad, LANE_W, SIDEWALK, Turn, Crosswalk
 import type { Sim } from './sim';
 import type { Vehicle } from './vehicle';
 import { Underlay } from './underlay';
+import { Labels } from './labels';
 
 export class Camera {
   x = 0; y = 0; z = 2.5; w = 800; h = 600; dpr = 1;
@@ -41,6 +42,7 @@ const PED_COLORS = ['#2d3a4f', '#7b3b3b', '#3f5f4a', '#5a4a7a', '#8a6a2a', '#2f2
 export class Renderer {
   P: Pose = { x: 0, y: 0, a: 0 };
   underlay = new Underlay();
+  labels = new Labels();
   constructor(public ctx: CanvasRenderingContext2D, public cam: Camera, public net: Network, public sim: Sim) {}
 
   private view = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -72,6 +74,7 @@ export class Renderer {
     this.drawSignals();
     this.drawEditor(ov);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this.labels.enabled) this.labels.draw(ctx, cam, this.net);
     this.drawLabels(ov);
     if (this.underlay.active(this.net)) this.underlay.drawScreen(ctx, cam, this.net);
   }
@@ -623,6 +626,7 @@ export class Renderer {
         const isHover = hv?.kind === 'node' && hv.id === n.d.id;
         const isSel = ov.selNode === n.d.id;
         if (n.gateway) continue;
+        if (n.degree === 2 && !isHover && !isSel && ov.tool !== 'road' && ov.tool !== 'delete') continue;
         if (!isHover && !isSel && ov.tool === 'select' && cam.z < 1.5) continue;
         ctx.fillStyle = isSel ? C.sel : isHover ? '#ffd560' : 'rgba(255,255,255,0.85)';
         ctx.strokeStyle = 'rgba(20,22,28,0.7)';

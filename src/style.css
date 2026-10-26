@@ -141,6 +141,7 @@ select {
   flex-direction: column;
 }
 #panel section { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+#panel section:empty { display: none; }
 #panel h3 { margin: 0 0 2px; font-size: 14px; font-weight: 650; }
 #panel .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
 #panel h4 { margin: 16px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 600; }

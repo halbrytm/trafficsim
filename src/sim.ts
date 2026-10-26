@@ -48,6 +48,8 @@ export class Sim {
   /** Vehicles that entered each movement, keyed `${nodeId}:${move}`, since `countStart` (sim time). */
   moveCounts = new Map<string, number>();
   countStart = 0;
+  /** Callbacks run once per simulated second, after statistics are updated. */
+  onSecond: (() => void)[] = [];
   private P: Pose = { x: 0, y: 0, a: 0 };
   why = '';
   private lastSample = 0;
@@ -148,7 +150,10 @@ export class Sim {
     if (vs.some((v) => v.dead)) this.vehicles = vs.filter((v) => !v.dead);
     this.spawn(dt);
     for (const v of this.vehicles) this.updatePose(v, false);
-    if (this.stepN % 10 === 0) this.secondly();
+    if (this.stepN % 10 === 0) {
+      this.secondly();
+      for (const f of this.onSecond) f();
+    }
   }
 
   // ------------------------------------------------------------------ longitudinal model
@@ -260,7 +265,7 @@ export class Sim {
       }
 
       const c = t as Conn;
-      if ((first && !v.ghost) || (!first && v.committed && v.commitConn === c)) {
+      if (!v.ghost && (first || (v.committed && v.commitConn === c))) {
         for (const cf of c.conflicts) {
           const dz = base + cf.s0;
           if (dz < 0.2 || dz > look) continue;
@@ -627,7 +632,9 @@ export class Sim {
     if (v.track.isLane) {
       const lane = v.track as Lane;
       if (!v.nextConn && !lane.dr.to.gateway && v.stuck > 4 && lane.length - v.s < 10) this.rerouteFromLane(v, lane);
-    } else if (v.stuck > 25) v.ghost = true;
+    }
+    // failsafe against circular waiting at conflict zones (e.g. a full median between two carriageways)
+    if (v.stuck > 25 && (!v.track.isLane || v.why === 'yield')) v.ghost = true;
     if (v.stuck > 180) { this.remove(v); this.removedGrid++; }
   }
 

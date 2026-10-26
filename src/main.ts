@@ -5,6 +5,7 @@ import { Sim, DT } from './sim';
 import { Camera, Renderer, Overlay, Hover } from './render';
 import { UI } from './ui';
 import { SCENARIOS } from './scenarios';
+import { sampleAdvisor } from './advisor';
 import type { Vehicle } from './vehicle';
 import type { ImportResult } from './osm/types';
 
@@ -54,6 +55,7 @@ export class App {
     this.sim = new Sim(this.net);
     this.renderer = new Renderer(ctx, this.cam, this.net, this.sim);
     this.ui = new UI(this);
+    this.sim.onSecond.push(() => sampleAdvisor(this));
     this.resize();
     if (!this.loadSaved()) this.loadScenario('cross');
     window.addEventListener('resize', () => this.resize());
