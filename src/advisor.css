@@ -1,0 +1,30 @@
+/* Congestion advisor panel ("Doradca"), see advisor.ts */
+.adv-empty { color: var(--muted); line-height: 1.5; }
+.adv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.adv-item {
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.adv-item:hover { border-color: #3a4150; background: #232831; }
+.adv-item.on { border-color: var(--accent); }
+.adv-head { display: flex; align-items: flex-start; gap: 8px; }
+.adv-rank {
+  flex: none; width: 18px; height: 18px; border-radius: 50%; background: #2d333f; color: var(--accent2);
+  font-size: 11px; font-weight: 700; display: grid; place-items: center;
+}
+.adv-name { flex: 1; min-width: 0; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; }
+.adv-wait { flex: none; color: var(--warn); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.adv-bar { display: flex; height: 5px; border-radius: 3px; overflow: hidden; background: #2a2f39; margin: 7px 0 6px; }
+.adv-bar > i { display: block; height: 100%; }
+.adv-cause { font-size: 12px; color: #c3c7cf; display: flex; align-items: center; gap: 6px; }
+.adv-pct { color: var(--muted); font-variant-numeric: tabular-nums; }
+.adv-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.adv-tip { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+.adv-note { color: var(--muted); font-size: 11px; margin: 8px 0 0; line-height: 1.4; }
+.adv-c-red { background: #ff5a4a; }
+.adv-c-yield { background: #ffb020; }
+.adv-c-room { background: #b07cff; }
+.adv-c-ped { background: #5aa9ff; }
+.adv-c-lane { background: #4fd1c5; }
+.adv-c-stop { background: #e86fb0; }
+.adv-c-other { background: #6b7280; }
