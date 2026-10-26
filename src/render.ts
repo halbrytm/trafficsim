@@ -3,6 +3,7 @@ import { Vec, Pose, add, mul, sub, angleLerp } from './geom';
 import { Network, Lane, Conn, NodeRT, DirRoad, LANE_W, SIDEWALK, Turn, CrosswalkRT } from './network';
 import type { Sim } from './sim';
 import type { Vehicle } from './vehicle';
+import { Underlay } from './underlay';
 
 export class Camera {
   x = 0; y = 0; z = 2.5; w = 800; h = 600; dpr = 1;
@@ -39,6 +40,7 @@ const PED_COLORS = ['#2d3a4f', '#7b3b3b', '#3f5f4a', '#5a4a7a', '#8a6a2a', '#2f2
 
 export class Renderer {
   P: Pose = { x: 0, y: 0, a: 0 };
+  underlay = new Underlay();
   constructor(public ctx: CanvasRenderingContext2D, public cam: Camera, public net: Network, public sim: Sim) {}
 
   private view = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -57,7 +59,8 @@ export class Renderer {
     const tl = cam.toWorld(0, 0), br = cam.toWorld(cam.w, cam.h);
     this.view = { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y };
 
-    this.drawGrid();
+    if (this.underlay.active(this.net)) this.underlay.drawWorld(ctx, cam, this.net);
+    else this.drawGrid();
     this.drawRoadBase();
     if (ov.heat) this.drawHeat();
     this.drawMarkings();
@@ -70,6 +73,7 @@ export class Renderer {
     this.drawEditor(ov);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawLabels(ov);
+    if (this.underlay.active(this.net)) this.underlay.drawScreen(ctx, cam, this.net);
   }
 
   // ---------------------------------------------------------------- background

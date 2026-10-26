@@ -45,6 +45,9 @@ export class Sim {
   pedCount = 0;
   totalTrips = 0;
   live: LiveStats = { veh: 0, stopped: 0, speed: 0, flow: 100, backlog: 0, thr: 0, delay: 0, stops: 0, ratio: 1, pedWait: 0, removed: 0, dropped: 0, trips: 0 };
+  /** Vehicles that entered each movement, keyed `${nodeId}:${move}`, since `countStart` (sim time). */
+  moveCounts = new Map<string, number>();
+  countStart = 0;
   private P: Pose = { x: 0, y: 0, a: 0 };
   why = '';
   private lastSample = 0;
@@ -62,6 +65,7 @@ export class Sim {
     for (const g of this.net.gateways) g.pending = [];
     for (const dr of this.net.drs) dr.ema = dr.speed;
     this.trips = []; this.samples = []; this.time = 0; this.stepN = 0; this.lastSample = 0;
+    this.moveCounts.clear(); this.countStart = 0;
     this.flowEma = 1; this.removedGrid = 0; this.dropped = 0; this.pedWaitEma = 0; this.pedCount = 0; this.totalTrips = 0;
     this.syncSignals();
     this.router.recompute();
@@ -108,6 +112,13 @@ export class Sim {
     this.router.recompute();
     for (const v of keep) this.extendPath(v);
     this.syncSignals();
+  }
+
+  /** Measured flow of a movement in vehicles/hour (0 until at least a minute has been observed). */
+  moveRate(nodeId: number, move: string): number {
+    const span = this.time - this.countStart;
+    if (span < 60) return 0;
+    return ((this.moveCounts.get(`${nodeId}:${move}`) ?? 0) / span) * 3600;
   }
 
   // ------------------------------------------------------------------ main step
@@ -621,6 +632,11 @@ export class Sim {
   }
 
   private moveTo(v: Vehicle, t: Track, s: number) {
+    if (!t.isLane) {
+      const c = t as Conn;
+      const key = `${c.node.d.id}:${c.move}`;
+      this.moveCounts.set(key, (this.moveCounts.get(key) ?? 0) + 1);
+    }
     removeFrom(v.track.vehicles, v);
     v.track = t;
     v.s = s;

@@ -7,10 +7,17 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sim:check": "tsx scripts/sim-check.ts"
   },
   "devDependencies": {
-    "typescript": "^5.6.3",
-    "vite": "^6.0.0"
+    "@types/leaflet": "1.9.22",
+    "@types/node": "24.19.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "6.4.5"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4"
   }
 }

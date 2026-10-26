@@ -1,5 +1,8 @@
 // Built-in starting layouts.
 import { Network } from './network';
+import { convertOsm } from './osm/convert';
+import type { OsmData } from './osm/types';
+import gdynia from '../fixtures/osm-gdynia-srodmiescie.json';
 
 export interface Scenario { id: string; name: string; build(net: Network): void }
 
@@ -94,6 +97,14 @@ export const SCENARIOS: Scenario[] = [
         const len = Math.hypot(B.x - A.x, B.y - A.y);
         net.addCrosswalk(rid, len - 12, 'zebra').pedRate = 100;
       }
+    },
+  },
+  {
+    id: 'gdynia',
+    name: 'Gdynia — Śródmieście (OSM)',
+    build(net) {
+      const f = gdynia as unknown as OsmData & { center: { lat: number; lon: number } };
+      net.load(convertOsm(f, { lat: f.center.lat, lon: f.center.lon, radius: 500, detail: 'all' }).data);
     },
   },
   {

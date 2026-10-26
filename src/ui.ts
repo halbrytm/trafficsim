@@ -4,6 +4,7 @@ import { NodeRT, mainPairs, Turn, Move, LANE_W } from './network';
 import { genProgram, ProgramKind } from './signals';
 import { SCENARIOS } from './scenarios';
 import { heatColor } from './render';
+import { openImportDialog } from './importDialog';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -93,6 +94,8 @@ export class UI {
       if (b) app.setSpeed(Number(b.dataset.s));
     };
     $<HTMLInputElement>('#chk-heat').onchange = (e) => { app.heat = (e.target as HTMLInputElement).checked; };
+    $('#btn-import-map').onclick = () => openImportDialog(app);
+    $<HTMLInputElement>('#chk-underlay').onchange = (e) => { app.renderer.underlay.enabled = (e.target as HTMLInputElement).checked; };
     $('#btn-help').onclick = () => this.showHelp(true);
     $('#btn-help-close').onclick = () => this.showHelp(false);
     $('#btn-export').onclick = () => {
@@ -127,6 +130,8 @@ export class UI {
     play.classList.toggle('paused', !app.running);
     for (const b of $('#speeds').querySelectorAll('button')) b.classList.toggle('on', Number((b as HTMLElement).dataset.s) === app.speed);
     $<HTMLInputElement>('#chk-heat').checked = app.heat;
+    $('#lbl-underlay').classList.toggle('hidden', !app.net.geo);
+    $<HTMLInputElement>('#chk-underlay').checked = app.renderer.underlay.enabled;
   }
 
   private showHelp(show: boolean) {

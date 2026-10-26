@@ -6,6 +6,7 @@ import { Camera, Renderer, Overlay, Hover } from './render';
 import { UI } from './ui';
 import { SCENARIOS } from './scenarios';
 import type { Vehicle } from './vehicle';
+import type { ImportResult } from './osm/types';
 
 export type Tool = 'select' | 'road' | 'delete' | 'lights' | 'priority' | 'crosswalk' | 'roundabout';
 export type Sel = { kind: 'node'; id: number } | { kind: 'road'; id: number } | { kind: 'cw'; id: string } | { kind: 'veh'; v: Vehicle };
@@ -99,6 +100,7 @@ export class App {
     this.fitView();
     this.save();
     this.ui?.refreshProps();
+    this.ui?.refreshTop();
   }
 
   loadData(d: NetData) {
@@ -110,6 +112,16 @@ export class App {
     this.fitView();
     this.save();
     this.ui.refreshProps();
+    this.ui.refreshTop();
+  }
+
+  /** Load a network produced by the OSM import (see `osm/import.ts`), with the map underlay on. */
+  loadImported(r: ImportResult) {
+    this.loadData(r.data);
+    this.renderer.underlay.enabled = true;
+    this.ui.refreshTop();
+    const s = r.stats;
+    this.toast(`Zaimportowano: ${s.roads} odcinków, ${s.junctions} skrzyżowań, ${s.signals} z sygnalizacją, ${s.gateways} wlotów`, true);
   }
 
   fitView() {
@@ -178,6 +190,7 @@ export class App {
     for (const c of d.crosswalks) this.net.cws.set(c.id, c);
     this.net.nextId = d.nextId;
     this.net.islands = d.islands ?? [];
+    this.net.geo = d.geo;
     this.afterEdit();
   }
 
@@ -519,4 +532,6 @@ export class App {
   }
 }
 
-new App();
+const app = new App();
+// dev-only handle for debugging in the browser console
+if (import.meta.env.DEV) (window as unknown as { app: App }).app = app;

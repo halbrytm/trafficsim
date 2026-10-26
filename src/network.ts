@@ -33,10 +33,12 @@ export interface NodeD {
   pedRate: number; // pedestrians/h per approach crosswalk
   turnLanes?: Record<string, TurnMode>; // by incoming road id
 }
-export interface RoadD { id: number; a: number; b: number; lanesAB: number; lanesBA: number; speed: number }
+export interface RoadD { id: number; a: number; b: number; lanesAB: number; lanesBA: number; speed: number; name?: string }
 export interface CrosswalkD { id: number; road: number; pos: number; kind: 'zebra' | 'signal'; pedRate: number; minGreen: number }
 export interface Island { x: number; y: number; r: number; hw: number }
-export interface NetData { nodes: NodeD[]; roads: RoadD[]; crosswalks: CrosswalkD[]; nextId: number; islands?: Island[] }
+/** Geographic origin of world coordinates (set for networks imported from OSM), see `osm/geo.ts`. */
+export interface GeoRef { lat: number; lon: number }
+export interface NetData { nodes: NodeD[]; roads: RoadD[]; crosswalks: CrosswalkD[]; nextId: number; islands?: Island[]; geo?: GeoRef }
 
 export interface Snap { node?: number; road?: number; p: Vec }
 
@@ -173,6 +175,7 @@ export class Network {
   roads = new Map<number, RoadD>();
   cws = new Map<number, CrosswalkD>();
   islands: Island[] = [];
+  geo?: GeoRef;
   nextId = 1;
   version = 0;
 
@@ -196,6 +199,7 @@ export class Network {
       crosswalks: [...this.cws.values()].map((c) => ({ ...c })),
       nextId: this.nextId,
       islands: this.islands.map((i) => ({ ...i })),
+      geo: this.geo ? { ...this.geo } : undefined,
     };
   }
 
@@ -207,6 +211,7 @@ export class Network {
     for (const c of d.crosswalks || []) this.cws.set(c.id, { ...c });
     this.nextId = d.nextId;
     this.islands = (d.islands ?? []).map((i) => ({ ...i }));
+    this.geo = d.geo ? { ...d.geo } : undefined;
     this.rebuild();
   }
 

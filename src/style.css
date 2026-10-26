@@ -74,6 +74,7 @@ select {
 }
 .toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); }
 .toggle input { accent-color: var(--accent); }
+.toggle.hidden { display: none; }
 
 /* ---------- tools */
 #tools {

@@ -13,6 +13,7 @@
       <div class="group">
         <select id="scenario" title="Wczytaj scenariusz"></select>
         <button id="btn-load-scn" class="ghost">Wczytaj</button>
+        <button id="btn-import-map" class="ghost" title="Zaimportuj prawdziwy układ ulic z OpenStreetMap">Import z mapy</button>
       </div>
       <div class="group">
         <button id="btn-undo" class="icon" title="Cofnij (Ctrl+Z)">↶</button>
@@ -28,6 +29,7 @@
         <button id="btn-reset" class="ghost" title="Usuń wszystkie pojazdy i wyzeruj statystyki">Reset ruchu</button>
       </div>
       <div class="group right">
+        <label class="toggle hidden" id="lbl-underlay" title="Podkład z mapy OpenStreetMap pod drogami"><input type="checkbox" id="chk-underlay" checked /><span>Podkład mapy</span></label>
         <label class="toggle" title="Mapa prędkości (H)"><input type="checkbox" id="chk-heat" /><span>Mapa korków</span></label>
         <button id="btn-help" class="icon" title="Pomoc">?</button>
       </div>

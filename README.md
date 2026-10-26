@@ -11,7 +11,11 @@ npm run dev
 ```
 
 Otwórz http://localhost:5173. Układ zapisuje się automatycznie w przeglądarce (localStorage);
-Eksport/Import zapisuje go do pliku JSON.
+Eksport/Import zapisuje go do pliku JSON. „Import z mapy” wczytuje prawdziwy układ ulic z OpenStreetMap.
+
+Test bez przeglądarki (wszystkie scenariusze + import OSM): `npm run sim:check`.
+
+Dane mapy: © OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright.
 
 ## Model ruchu
 
