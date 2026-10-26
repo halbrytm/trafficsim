@@ -2,6 +2,7 @@
 import type { App, Tool } from './main';
 import { NodeRT, mainPairs, Turn, Move, LANE_W } from './network';
 import { genProgram, ProgramKind } from './signals';
+import { websterPlan, applyWebster, waveDirections, wavePath, applyGreenWave, WaveResult } from './signalTiming';
 import { SCENARIOS } from './scenarios';
 import { heatColor } from './render';
 import { openImportDialog } from './importDialog';
@@ -276,6 +277,36 @@ export class UI {
       case 'offset': if (prog) { app.editData(() => { prog.offset = Number(val); }); reprog(); } break;
       case 'addPhase': if (prog) { app.editData(() => { prog.phases.push({ moves: [], green: 15, minGreen: 6, maxGreen: 30 }); }); reprog(); } break;
       case 'delPhase': if (prog && prog.phases.length > 1) { app.editData(() => { prog.phases.splice(ph, 1); }); reprog(); } break;
+      case 'autoTime': {
+        if (!prog || !nodeRT) break;
+        const plan = websterPlan(nodeRT, app.sim);
+        if (typeof plan === 'string') {
+          this.toast(plan === 'noData'
+            ? 'Za mało danych — puść ruch na co najmniej 2 minuty, potem dobierz czasy'
+            : 'Brak zmierzonego ruchu na tym skrzyżowaniu — puść ruch i spróbuj ponownie');
+          break;
+        }
+        app.editData(() => applyWebster(prog, plan));
+        reprog();
+        this.toast(`Cykl ${plan.cycle} s · ${plan.greens.map((g, i) => `F${i + 1} ${g} s`).join(' · ')}`, true);
+        break;
+      }
+      case 'wave': {
+        if (!prog || !nodeRT || prog.mode !== 'fixed') break;
+        const mv = el.dataset.mv!;
+        const stops = wavePath(nodeRT, mv);
+        const where = el.dataset.dirName ?? '';
+        if (!stops.length) { this.toast(`Brak kolejnych sygnalizacji w kierunku ${where}`); break; }
+        let r = null as WaveResult | null;
+        app.editData(() => { r = applyGreenWave(nodeRT, mv, stops); });
+        reprog();
+        if (!r) { this.toast('Ta relacja na wprost nie ma zielonego w żadnej fazie'); break; }
+        const extra: string[] = [];
+        if (r.skippedActuated.length) extra.push(`pominięto ${r.skippedActuated.length} akomodacyjne`);
+        if (r.skippedNoGreen.length) extra.push(`pominięto ${r.skippedNoGreen.length} bez zielonego na wprost`);
+        this.toast(`Zielona fala → ${where}: zgrano ${r.applied.length + 1} sygnalizacji, cykl ${r.cycle.toFixed(0)} s${extra.length ? ' · ' + extra.join(' · ') : ''}`, true);
+        break;
+      }
       // ---- road
       case 'lanes': {
         if (!roadD) break;
@@ -415,7 +446,17 @@ export class UI {
       h += `<div class="row"><span>Przesunięcie (offset)</span><span><input type="range" min="0" max="${Math.max(1, Math.floor(cyc) - 1)}" step="1" value="${Math.min(p.offset, cyc)}" data-act="offset" data-out="o-off" data-fmt="s"> <b id="o-off">${p.offset} s</b></span></div>`;
     }
     h += `<div class="btns"><button data-act="addPhase">+ Dodaj fazę</button></div>
-      <p class="muted">Kliknij kropkę, by dać relacji zielone w danej fazie. Najedź na nagłówek fazy, aby zobaczyć ją na mapie. Relacje kolizyjne w jednej fazie jadą „warunkowo” — skręcający ustępują.${act ? ' W trybie akomodacyjnym faza kończy się, gdy detektory nie widzą pojazdów przez 3 s (min–maks).' : ' Przesunięcie pozwala zgrać sąsiednie sygnalizacje w zieloną falę.'}</p>`;
+      <h4>Automatyczne czasy</h4>
+      <div class="btns"><button data-act="autoTime">Dobierz czasy</button></div>
+      <p class="muted">Długość cyklu i zielone metodą Webstera z natężeń zmierzonych na relacjach (po co najmniej 2 min ruchu). Fazy i relacje zostają bez zmian.</p>`;
+    if (!act) {
+      const waves = waveDirections(nd);
+      if (waves.length) {
+        h += `<div class="btns">${waves.map((w) => `<button data-act="wave" data-mv="${w.move}" data-dir-name="${compass(w.dir)}">Zielona fala → ${compass(w.dir)}</button>`).join('')}</div>
+      <p class="muted">Zgrywa sygnalizacje stałoczasowe dalej wzdłuż ulicy (do 2 km, 10 skrzyżowań): wspólny cykl tego skrzyżowania i przesunięcia tak, by jadący ok. 90% limitu prędkości trafiał na zielone. Akomodacyjne zostają bez zmian.</p>`;
+      }
+    }
+    h += `<p class="muted">Kliknij kropkę, by dać relacji zielone w danej fazie. Najedź na nagłówek fazy, aby zobaczyć ją na mapie. Relacje kolizyjne w jednej fazie jadą „warunkowo” — skręcający ustępują.${act ? ' W trybie akomodacyjnym faza kończy się, gdy detektory nie widzą pojazdów przez 3 s (min–maks).' : ' Przesunięcie pozwala zgrać sąsiednie sygnalizacje w zieloną falę.'}</p>`;
     return h;
   }
 
